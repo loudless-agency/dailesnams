@@ -156,14 +156,14 @@ button{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--coral);
 .tty{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:7px}
 .ty{--tc:var(--mute);display:inline-flex;align-items:center;gap:6px;font:800 11px/1 'Manrope',sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:5px 9px 5px 8px;border-radius:6px;color:var(--tc);background:color-mix(in srgb,var(--tc) 14%,transparent);border:1px solid color-mix(in srgb,var(--tc) 45%,transparent)}
 .ty::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--tc)}
-.ty.soc{--tc:light-dark(#b5168f,#ff73d9)}.ty.web{--tc:light-dark(#00789a,#45d4f7)}.ty.med{--tc:light-dark(#6a3cd2,#c39bff)}.ty.loc{--tc:light-dark(#0b7d6e,#45e0c4)}.ty.ad{--tc:var(--ink)}
+.ty.soc{--tc:light-dark(#b5168f,#ff73d9)}.ty.web{--tc:light-dark(#00789a,#45d4f7)}.ty.med{--tc:light-dark(#6a3cd2,#c39bff)}.ty.loc{--tc:light-dark(#0b7d6e,#45e0c4)}.ty.ad{--tc:var(--ink)}.ty.flm{--tc:light-dark(#b4530a,#ff9e57)}
 .tys{font-size:12px;font-weight:700;color:var(--mute)}
 .tk.done .ty{opacity:.8}
 .tk .tw{display:flex;flex-direction:column;align-items:end;gap:6px;font-size:13px;font-weight:700;text-align:right}
 @media(max-width:700px){.tk{grid-template-columns:84px minmax(0,1fr)}.tk .tw{grid-column:2;flex-direction:row;align-items:center;justify-content:start}.tk .dl b{font-size:24px}}
 </style>
 <section class="band" id="darbi"><div class="wrap">
-  <div class="sec-h"><h2>Darbi</h2><p>Darbi pa nedēļām, sakārtoti pēc termiņa — līdz kuram datumam jāpabeidz. Ar bultiņām ‹ › var pāriet uz citām nedēļām, ar „Visi darbi” — redzēt visus uzreiz. Krāsaina birka pie katra darba rāda, kas tas ir: soc. tīkli, web, TV / radio, uz vietas Dailē vai reklāma. Padarītie paliek savā vietā, pārsvītroti, lai redzams progress. Avots: lapa „Saturs” un reklāmu sagatavošana.</p></div>
+  <div class="sec-h"><h2>Darbi</h2><p>Darbi pa nedēļām, sakārtoti pēc termiņa — līdz kuram datumam jāpabeidz. Ar bultiņām ‹ › var pāriet uz citām nedēļām, ar „Visi darbi” — redzēt visus uzreiz. Krāsaina birka pie katra darba rāda, kas tas ir: soc. tīkli, web, TV / radio, uz vietas Dailē, filmēšana vai reklāma. Padarītie paliek savā vietā, pārsvītroti, lai redzams progress. Avots: lapas „Saturs”, „Filmēšanas” un „Reklāmas”.</p></div>
   <div class="tkbar" role="group" aria-label="Rādīt darbus">
     <button id="tf-all" data-tf="all" aria-pressed="true">Visi</button>
     <button id="tf-lx" data-tf="lx" aria-pressed="false">Loudless</button>
@@ -538,7 +538,7 @@ let tkF='all',tkDone=true,TASKS=[],tkWk=null,TKW=[];
 let tkAll=false;
 const isoWk=d=>{const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const dn=x.getUTCDay()||7;x.setUTCDate(x.getUTCDate()+4-dn);const y0=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil(((x-y0)/864e5+1)/7)};
 const monOf=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x.getTime()};
-const tkType=t=>{const y=String(t.y||''),k=String(t.k||'');
+const tkType=t=>{if(t.ty)return t.ty;const y=String(t.y||''),k=String(t.k||'');
   if(/soc\.?\s*tīkl/i.test(y))return['soc','Soc. tīkli',postKind(k)];
   if(/mājas\s*lapa|\bweb\b/i.test(y))return['web','Web · mājas lapa',''];
   if(/youtube/i.test(y))return['med','YouTube',''];
@@ -546,11 +546,15 @@ const tkType=t=>{const y=String(t.y||''),k=String(t.k||'');
   if(/uz vietas/i.test(y))return['loc','Uz vietas Dailē','logi, ekrāni, zāle'];
   if(/reklām/i.test(y))return['ad','Reklāma',/meta/i.test(k)?'Meta iestatījumi':/google/i.test(k)?'Google Analytics':/afiš/i.test(k)?'afišu izmēri':/auditorij/i.test(k)?'auditorijas':''];
   return['oth',y||'Cits darbs','']};
-const renderTasks=()=>{TASKS=[...D.content.map(c=>({dl:P(c.e),k:c.k,ev:c.ev,y:c.y,who:c.who,st:c.st,c:c.c})),...D.prep.filter(p=>isD(p.d)).map(p=>({dl:P(p.d),k:p.n,ev:'Reklāmu sagatavošana',y:'Reklāma',who:p.who,st:p.st,c:p.c}))].sort((a,b)=>a.dl-b.dl);
+const adTasks=()=>{const G={};D.ads.filter(a=>isD(a.s)).forEach(a=>(G[a.s]=G[a.s]||[]).push(a));
+  return Object.entries(G).map(([sd,as])=>{const sts=as.map(a=>a.st||'Jāizdara'),fin=x=>x==='Gatavs'||x==='Iet',st=sts.every(fin)?'Gatavs':sts.some(x=>fin(x)||x==='Procesā')?'Procesā':'Jāizdara',n=as.length;
+    return{dl:P(sd),k:n===1?`Palaist reklāmu — ${site(as[0].t)||as[0].t}`:`Palaist ${n} reklāmu kampaņas`,ev:'Meta reklāmas',c:as.map(a=>(site(a.t)||a.t)+(isD(a.e)?` (līdz ${dm(P(a.e))})`:'')).join(' · '),y:'Reklāma',ty:['ad','Reklāma','Meta kampaņas'],who:whoOf(as)||'Loudless',st}})};
+const filmTasks=()=>D.films.filter(f=>isD(f.d)&&f.st!=='Atcelts').map(f=>({dl:P(f.d),k:f.k||'Filmēšana',ev:f.n,y:'Filmēšana',ty:['flm','Filmēšana',[tshort(f.t),f.v].filter(Boolean).join(' · ')],who:f.who||'Loudless',st:f.st,c:f.c,open:f.st==='Procesā'}));
+const renderTasks=()=>{TASKS=[...D.content.map(c=>({dl:P(c.e),k:c.k,ev:c.ev,y:c.y,who:c.who,st:c.st,c:c.c})),...D.prep.filter(p=>isD(p.d)).map(p=>({dl:P(p.d),k:p.n,ev:'Reklāmu sagatavošana',y:'Reklāma',ty:tkType({y:'Reklāma',k:p.n}),who:p.who,st:p.st,c:p.c})),...adTasks(),...filmTasks()].sort((a,b)=>a.dl-b.dl);
   const curK=monOf(now),K=t=>t.dl<now&&t.st!=='Gatavs'&&monOf(t.dl)<curK?curK:monOf(t.dl);
-  const rel=t=>{const n=days(now,t.dl);return t.st==='Gatavs'?'✓ padarīts':n<0?`nokavēts ${-n} d.`:n===0?'šodien':n===1?'rīt':`pēc ${n} d.`};
+  const rel=t=>{const n=days(now,t.dl);return t.st==='Gatavs'?'✓ padarīts':t.open&&n<0?'filmēts · montāža':n<0?`nokavēts ${-n} d.`:n===0?'šodien':n===1?'rīt':`pēc ${n} d.`};
   $('tasks').innerHTML=[...new Set(TASKS.map(K))].sort((a,b)=>a-b).map(g=>{const ts=TASKS.filter(t=>K(t)===g);
-    return `<div class="tkgrp" data-wk="${g}"><h3 class="tkg">${isoWk(new Date(g))}. nedēļa<small></small></h3>${ts.map(t=>`<div class="tk${t.dl<now&&t.st!=='Gatavs'?' late':''}${t.st==='Gatavs'?' done':''}" data-w="${WH[t.who]||''}" data-done="${t.st==='Gatavs'?1:''}" data-late="${t.dl<now&&t.st!=='Gatavs'?1:''}"><div class="dl"><b>${dm(t.dl)}</b><span>${WD[t.dl.getDay()]}</span><em>${rel(t)}</em></div><div>${(([c,l,s])=>`<div class="tty"><span class="ty ${c}">${esc(l)}</span>${s?`<span class="tys">${esc(s)}</span>`:''}</div>`)(tkType(t))}<h4>${esc(t.k)}</h4><p>${esc(site(t.ev)||t.ev)}</p>${t.c?`<p>${esc(t.c)}</p>`:''}</div><div class="tw"><span class="who ${(WH[t.who]||'').split(' ')[0]}">${esc(t.who||'nav norādīts')}</span>${pill(t.st)}</div></div>`).join('')}</div>`}).join('')||'<p>Darbu ar termiņiem nav.</p>';
+    return `<div class="tkgrp" data-wk="${g}"><h3 class="tkg">${isoWk(new Date(g))}. nedēļa<small></small></h3>${ts.map(t=>`<div class="tk${t.dl<now&&t.st!=='Gatavs'&&!t.open?' late':''}${t.st==='Gatavs'?' done':''}" data-w="${WH[t.who]||''}" data-done="${t.st==='Gatavs'?1:''}" data-late="${t.dl<now&&t.st!=='Gatavs'&&!t.open?1:''}"><div class="dl"><b>${dm(t.dl)}</b><span>${WD[t.dl.getDay()]}</span><em>${rel(t)}</em></div><div>${(([c,l,s])=>`<div class="tty"><span class="ty ${c}">${esc(l)}</span>${s?`<span class="tys">${esc(s)}</span>`:''}</div>`)(tkType(t))}<h4>${esc(t.k)}</h4><p>${esc(site(t.ev)||t.ev)}</p>${t.c?`<p>${esc(t.c)}</p>`:''}</div><div class="tw"><span class="who ${(WH[t.who]||'').split(' ')[0]}">${esc(t.who||'nav norādīts')}</span>${pill(t.st)}</div></div>`).join('')}</div>`}).join('')||'<p>Darbu ar termiņiem nav.</p>';
   applyTk()};
 const applyTk=()=>{document.querySelectorAll('.tkbar [data-tf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tf===tkF));
   let all=0,dn=0;const wks=[],G=[...document.querySelectorAll('.tkgrp')];
