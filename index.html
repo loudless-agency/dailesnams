@@ -179,6 +179,7 @@ button{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--coral);
     </div>
     <div><label for="u-txt">Piezīme</label><textarea id="u-txt" placeholder="Piemēram: decembrī viss izpārdots, reklamējam janvāri"></textarea></div>
     <div><label for="u-who">Kas raksta?</label><select id="u-who"><option>Dailes Nams</option><option>Loudless</option></select></div>
+    <div><label for="u-kam">Kam uzdevums domāts?</label><select id="u-kam"><option>Loudless</option><option>Dailes Nams</option><option>Kopīgi</option></select></div>
     <div class="us"><button class="go" id="u-go">Pievienot</button><span id="u-msg" role="status"></span></div>
   </form>
 </div></section>
@@ -762,16 +763,19 @@ const uForm=()=>{const L=uNew?[]:uDates($('u-ev').value),press=(id,on)=>$(id).se
   $('u-old').hidden=uNew;$('u-new').hidden=!uNew;$('u-scope').hidden=!L.length;$('u-tix').hidden=!L.length||!uSc;
   $('u-dates').innerHTML=L.map(e=>`<div class="ud"><b>${dm(P(e.d))}<small>${esc(e.loc||WD[P(e.d).getDay()])}</small></b><div class="uo" role="group" aria-label="Biļetes ${dm(P(e.d))}">${Object.entries(TX).map(([t,c])=>`<button type="button" class="${c}" data-ud="${e.d}" data-ut="${t}" aria-pressed="${uDraft[e.d]===t}">${t}</button>`).join('')}</div></div>`).join('')};
 const iso=d=>d?d.split('.').reverse().join('-'):'';
+/* kam uzdevums domāts: tabulā glabājas piezīmes sākumā kā „Kam: Loudless. …” */
+const KAM=/^Kam: (Loudless|Dailes Nams|Kopīgi)(?:\.\s*|$)/;
+const kamDef=()=>{$('u-kam').value=$('u-who').value==='Loudless'?'Dailes Nams':'Loudless'};
 const uPick=(n,ed=null,sc=false)=>{if(ed&&$('u-who').value!==ed.who&&['Dailes Nams','Loudless'].includes(ed.who))$('u-who').value=ed.who;uEdit=ed;uDraft=ed?{...ed.tix}:{};uNew=!!(ed&&ed.neu);uSc=ed?!!Object.keys(ed.tix).length:sc;
   if(!uNew)$('u-ev').value=nk(n);const q=uNew?ed.neu:{};$('u-n').value=uNew?ed.ev:'';$('u-d').value=iso(q.d);$('u-t').value=q.t||'';$('u-o').value=q.org||'dn';
-  $('u-txt').value=ed?ed.txt:'';$('u-go').textContent=ed?'Saglabāt labojumu':'Pievienot';$('u-msg').textContent='';uForm()};
+  $('u-txt').value=ed?ed.txt:'';kamDef();if(ed&&ed.kam)$('u-kam').value=ed.kam;$('u-go').textContent=ed?'Saglabāt labojumu':'Pievienot';$('u-msg').textContent='';uForm()};
 const uGo=()=>$('izmainas').scrollIntoView({behavior:smooth()});
 const byD=u=>Object.entries(u.tix).sort((a,b)=>P(a[0])-P(b[0]));
 const uChips=u=>u.neu?`<span class="tx nw">Jauns pasākums</span><span class="tx nd">${u.neu.d?esc(u.neu.d+(u.neu.t?' '+u.neu.t:'')):'Datums vēl nav zināms'}</span><span class="tx nd">${u.neu.org==='vi'?'Viesi':'Dailes Nams'}</span>`
   :isGen(u)?(GEN.includes(u.ev)?'':'<span class="tx nd">Pasākums kopumā</span>'):byD(u).map(([d,t])=>`<span class="tx ${TX[t]}">${dm(P(d))} ${esc(t.toLowerCase())}</span>`).join('');
 const uList=()=>{const N=uAll?UPD:UPD.slice(0,12);
   const Q=qGet().map(q=>`<article class="ui gaida"><header><h4>${esc(q.pasakums)}</h4><span class="st pro">Gaida nosūtīšanu</span></header><div class="b">${q.datumi.some(x=>x[1])?`<div class="ut">${q.datumi.map(x=>`<span class="tx ${TX[x[1]]||'nd'}">${esc(x[0].slice(0,6)+' '+x[1].toLowerCase())}</span>`).join('')}</div>`:''}${q.piezime?`<p>${esc(q.piezime)}</p>`:''}</div><div class="m"><span>Saglabāts šajā ierīcē</span><button data-uq="1">Sūtīt tagad</button></div></article>`).join('');
-  $('u-list').innerHTML=Q+(N.map(u=>{const c=uChips(u);return `<article class="ui"><header><h4>${esc(u.ev)}</h4>${u.st?`<span class="st ${{'Jauns':'pro','Izdarīts':'gat'}[u.st]||''}">${esc(u.st)}</span>`:''}</header><div class="b">${c?`<div class="ut">${c}</div>`:''}${u.txt?`<p>${esc(u.txt)}</p>`:''}</div><div class="m"><span>${esc([u.who,u.at.replace(/\.\d{4}/,'.')].filter(Boolean).join(' · '))}</span><button data-ue="${esc(u.id)}">Labot</button><button data-ux="${esc(u.id)}">Dzēst</button></div></article>`}).join('')||(Q||!uLast?'':'<p>Izmaiņu vēl nav.</p>'))+(UPD.length>N.length?`<button class="umore" data-all="1">Rādīt visas (${UPD.length})</button>`:'')};
+  $('u-list').innerHTML=Q+(N.map(u=>{const c=uChips(u);return `<article class="ui"><header><h4>${esc(u.ev)}</h4>${u.st?`<span class="st ${{'Jauns':'pro','Izdarīts':'gat'}[u.st]||''}">${esc(u.st)}</span>`:''}</header><div class="b">${c?`<div class="ut">${c}</div>`:''}${u.txt?`<p>${esc(u.txt)}</p>`:''}</div><div class="m"><span>${esc([u.who&&'Raksta: '+u.who,u.kam&&'Kam: '+u.kam,u.at.replace(/\.\d{4}/,'.')].filter(Boolean).join(' · '))}</span><button data-ue="${esc(u.id)}">Labot</button><button data-ux="${esc(u.id)}">Dzēst</button></div></article>`}).join('')||(Q||!uLast?'':'<p>Izmaiņu vēl nav.</p>'))+(UPD.length>N.length?`<button class="umore" data-all="1">Rādīt visas (${UPD.length})</button>`:'')};
 const uInit=()=>{const cur=$('u-ev').value,N=[...new Set([...(D.events||[]).filter(e=>P(e.d)>=now).map(e=>nk(e.n)),...UPD.filter(u=>u.neu).map(u=>u.ev)])];
   $('u-ev').innerHTML=`<optgroup label="Pasākumi">${N.map(n=>`<option>${esc(n)}</option>`).join('')}</optgroup><optgroup label="Citas tēmas">${GEN.map(n=>`<option>${n}</option>`).join('')}</optgroup>`;
   if(cur&&[...$('u-ev').options].some(o=>o.value===cur))$('u-ev').value=cur;uForm();uList()};
@@ -792,7 +796,7 @@ $('uf').addEventListener('submit',async e=>{e.preventDefault();if(uBusy)return;c
     if(u.neu.d&&D.events.some(x=>x.d===u.neu.d&&nk(x.n)===u.ev&&!(ed&&ed.neu&&ed.ev===u.ev&&ed.neu.d===u.neu.d)))return bad('Šis pasākums šajā datumā kalendārā jau ir.')}
   else{const L=uDates(u.ev);if(L.length&&uSc){u.tix={...uDraft};if(!Object.keys(u.tix).length)return bad('Atzīmē vismaz vienu datumu vai izvēlies „Pasākums kopumā”.')}else if(!txt)return bad('Ieraksti piezīmi.')}
   const go=$('u-go'),T=byD(u);
-  const q={darbiba:'saglabat',nid:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,10).padEnd(8,'0'),rakstits:new Date().toISOString(),id:ed?ed.id:'',veids:u.neu?'Jauns pasākums':T.length?'Biļetes':'Piezīme',pasakums:u.ev,datumi:T.length?T:[[u.neu?u.neu.d:'','']],laiks:u.neu?u.neu.t:'',riko:u.neu&&u.neu.org==='vi'?'Viesi':'Dailes Nams',piezime:txt,kas:$('u-who').value};
+  const q={darbiba:'saglabat',nid:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,10).padEnd(8,'0'),rakstits:new Date().toISOString(),id:ed?ed.id:'',veids:u.neu?'Jauns pasākums':T.length?'Biļetes':'Piezīme',pasakums:u.ev,datumi:T.length?T:[[u.neu?u.neu.d:'','']],laiks:u.neu?u.neu.t:'',riko:u.neu&&u.neu.org==='vi'?'Viesi':'Dailes Nams',piezime:`Kam: ${$('u-kam').value}.${txt?' '+txt:''}`,kas:$('u-who').value};
   /* vispirms saglabā ierīcē, tad sūta; no ierīces dzēš tikai pēc tabulas apstiprinājuma */
   const kept=qSet([...qGet(),q]);go.disabled=true;m.className='';m.textContent='Saglabā…';uList();
   await qFlush();go.disabled=false;const wait=qGet().some(x=>x.nid===q.nid);
@@ -816,6 +820,7 @@ $('uf').addEventListener('input',dSave);
 const uRows=R=>{const G={};R.forEach((r,i)=>{const [at,ve,ev,d,t,ri,bi,tx,who,st,id]=r.map(x=>String(x||'').trim()),n=site(ev)||ev,u=G[id]=G[id]||{id,i,at,ev:nk(n),tix:{},txt:'',who,st};
     u.i=i;if(tx)u.txt=u.txt?u.txt+' '+tx:tx;const D8=isD(d)?d:'';
     if(ve==='Jauns pasākums')u.neu={d:D8,t,org:/^viesi/i.test(ri)?'vi':'dn'};else if(D8&&TX[bi])u.tix[D8]=bi});
+  for(const u of Object.values(G)){const m=u.txt.match(KAM);if(m){u.kam=m[1];u.txt=u.txt.slice(m[0].length)}}
   const k=u=>{const m=u.at.match(/^(\d{2})\.(\d{2})\.(\d{4})(?: (\d{2}:\d{2}))?/);return m?m[3]+m[2]+m[1]+(m[4]||''):''};
   return Object.values(G).sort((a,b)=>k(b).localeCompare(k(a))||b.i-a.i)};
 const UERR={par_daudz:'Pārāk daudz ierakstu īsā laikā. Pamēģini pēc 10 minūtēm.',nav_lapas:'Tabulā neatrod lapu „Izmaiņas”.'};
@@ -828,8 +833,8 @@ const uSend=async b=>{uBusy=true;try{const r=await fetch(API,{method:'POST',body
     return UERR[j.kluda]||'Neizdevās saglabāt vai nolasīt. Pamēģini vēlreiz.'}
   catch(e){return 'Nav savienojuma ar tabulu. Pamēģini vēlreiz.'}finally{uBusy=false}};
 const uOpen=async()=>{$('u-src').textContent='Nolasa izmaiņas no tabulas…';const er=await uSend({darbiba:'lasit'});if(er)$('u-src').textContent=er+' Rakstīt vari tik un tā.';if(qGet().length)await qFlush()};
-$('u-who').onchange=()=>{try{localStorage.setItem('dn-kas',$('u-who').value)}catch(e){}};
-const uStart=()=>{uShow();if(!U_HERE)return;dLoad();try{if(localStorage.getItem('dn-kas')==='Loudless')$('u-who').value='Loudless'}catch(e){}uOpen()};
+$('u-who').onchange=()=>{kamDef();try{localStorage.setItem('dn-kas',$('u-who').value)}catch(e){}};
+const uStart=()=>{uShow();if(!U_HERE)return;dLoad();try{if(localStorage.getItem('dn-kas')==='Loudless')$('u-who').value='Loudless'}catch(e){}kamDef();uOpen()};
 const uPoll=()=>{if(!U_HERE||uBusy||document.hidden)return;if(qGet().length)qFlush();else if(Date.now()-uLast>25000)uSend({darbiba:'lasit'})};
 setInterval(uPoll,30000);document.addEventListener('visibilitychange',uPoll);
 const evOpen=e=>{const b=e.target.closest('[data-en]');if(!b||(e.type==='keydown'&&!['Enter',' '].includes(e.key)))return;e.preventDefault();if(!$('uf').hidden)uPick(b.dataset.en,null,true);uGo()};
